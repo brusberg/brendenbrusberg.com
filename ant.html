@@ -32,10 +32,14 @@
           <div id="error-message" class="status-panel" hidden></div>
           <section class="allocation-panel" aria-label="Colony task allocation">
             <div class="allocation-control">
-              <div class="allocation-heading">
-                <span>Colony</span>
-                <strong>Task mix</strong>
-              </div>
+  <!--
+                The "Colony / Task mix" heading used to sit here. A labelled
+                triangle with FORAGE, DIG and NURSE on its three corners says
+                what it is on its own, and the words were taking the room the
+                triangle wanted. Nothing is lost for a screen reader: the
+                section is still labelled "Colony task allocation" and the
+                slider below is still "Colony task mix".
+              -->
               <svg id="allocation-triangle" class="allocation-triangle" viewBox="0 0 100 86" role="slider" tabindex="0" aria-label="Colony task mix">
                 <polygon class="allocation-field" points="50,6 8,78 92,78"></polygon>
                 <line x1="50" y1="6" x2="8" y2="78"></line>

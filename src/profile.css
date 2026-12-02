@@ -5,10 +5,22 @@
   grid-template-areas: "identity facts note";
   align-items: start;
   gap: clamp(0.9rem, 1.35vw, 1.45rem);
-  margin: 0 clamp(0.7rem, 1vw, 1rem);
-  padding: clamp(1.15rem, 2vw, 1.55rem) clamp(1.35rem, 2.2vw, 1.8rem);
-  border: 1px solid rgba(238, 220, 167, 0.16);
-  background: #11140f;
+  /*
+   * No margin, no border, no panel fill.
+   *
+   * This block used to inset itself by clamp(0.7rem, 1vw, 1rem) on each side
+   * and draw its own 1px border in a DIFFERENT gold from the one index.html
+   * gave .stage-wrap and .panel-footer. The result was three boxes whose
+   * edges disagreed -- at 1680px this one ran 30.4px to 1649.6px while the
+   * other two ran 14.4px to 1665.6px, so it sat 16px inside them on both
+   * sides. The page gutter on .app is the only edge now.
+   *
+   * Horizontal padding goes too, so the H1 starts on the same vertical line
+   * as the scene above it and the nav below it. The vertical padding stays:
+   * that is spacing between sections, not a box.
+   */
+  margin: 0;
+  padding: clamp(1.15rem, 2vw, 1.55rem) 0;
 }
 .home-identity { grid-area: identity; display: grid; grid-template-columns: minmax(0, 1fr) clamp(12rem, 20vw, 16rem); gap: clamp(0.75rem, 1.4vw, 1.2rem); align-items: center; min-width: 0; }
 .home-copy { min-width: 0; }
@@ -16,7 +28,25 @@
 .home-location { margin: 0.55rem 0 0; color: #cdbb78; font-size: 0.85rem; line-height: 1.5; }
 .home-intro { max-width: 36rem; margin: 0.55rem 0; color: rgba(247, 241, 223, 0.86); font-size: 0.95rem; line-height: 1.5; }
 .home-links { display: flex; flex-wrap: wrap; gap: 0.46rem; }
-.home-links a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.5rem 0.72rem; border: 1px solid rgba(247, 241, 223, 0.18); border-radius: 0.28rem; color: #fff8e8; background: rgba(247, 241, 223, 0.08); font-size: 0.86rem; font-weight: 760; text-decoration: none; }
+/*
+ * No boxes. Icon and label, exactly as the resume page sets the same four.
+ *
+ * These were bordered, filled, 0.28rem-rounded buttons -- the one rounded
+ * thing on a site that is square everywhere else, and the last boxes left on
+ * the page after the section borders came off. The box was also most of their
+ * size: at phone width a 2x2 grid gave each one about 180px for a word as
+ * short as "Email", so they read as slabs however the type was tuned. Taking
+ * the chrome away makes them links again and the problem goes with it.
+ *
+ * min-height keeps the 44px touch target even with no padding to build it
+ * from. The icon is 1em and fills with currentColor, so it tracks the label's
+ * size and colour through every state without a rule of its own.
+ */
+.home-links a { display: inline-flex; align-items: center; gap: 0.44rem; min-height: 2.75rem; padding: 0; border: 0; border-radius: 0; color: #fff8e8; background: none; font-size: 0.9rem; font-weight: 500; text-decoration: none; transition: color 180ms ease-out; }
+.home-links a:hover, .home-links a:focus-visible { color: #ffec98; text-decoration: underline; text-underline-offset: 0.22em; }
+.home-links a:focus-visible { outline: 1px solid #ffec98; outline-offset: 3px; }
+.home-links .ico { width: 1em; height: 1em; flex: none; fill: currentColor; }
+@media (prefers-reduced-motion: reduce) { .home-links a { transition: none; } }
 .home-links a:hover, .home-links a:focus-visible { border-color: #b9d08f; background: rgba(185, 208, 143, 0.2); }
 .home-portrait { margin: 0; }
 .home-portrait img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid rgba(205, 187, 120, 0.38); }
@@ -30,7 +60,8 @@
   .app.is-ants-panel .home-profile { grid-template-columns: minmax(0, 1fr); grid-template-areas: "identity" "facts" "note"; }
 }
 @media (max-width: 700px) {
-  .app.is-ants-panel .home-profile { margin: 0 0.65rem; padding: 0.85rem; gap: 1.2rem; }
+  /* Same single edge on small screens: the gutter is .app's, not this block's. */
+  .app.is-ants-panel .home-profile { margin: 0; padding: 0.85rem 0; gap: 1.2rem; }
   .home-identity { grid-template-columns: minmax(0, 1fr) 5.5rem; grid-template-areas: "title portrait" "location location" "intro intro" "links links"; gap: 0.85rem; }
   .home-copy { display: contents; }
   .home-identity h1 { grid-area: title; font-size: clamp(1.8rem, 7.5vw, 2.6rem); }
@@ -38,8 +69,24 @@
   .home-intro { grid-area: intro; margin: 0; font-size: 1rem; }
   .home-portrait { grid-area: portrait; }
   .home-portrait img { aspect-ratio: 1; }
-  .home-links { grid-area: links; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .home-links a { font-size: 0.9rem; }
+  /*
+   * One wrapping row on phones too. With no box around each link the four fit
+   * across a 375px screen comfortably, so the 2x2 grid that used to be here --
+   * and the stranded "Email" before it -- are both moot.
+   */
+  .home-links { grid-area: links; display: flex; flex-wrap: wrap; gap: 0 1.15rem; }
+  .home-links a { font-size: 0.88rem; }
   .home-facts { grid-template-columns: minmax(0, 1fr); }
   .home-facts dd { font-size: 0.95rem; }
+}
+
+/*
+ * The four links measure 330.9px against 360.6px of usable width at 375px, so
+ * they sit on one line there -- but a 320px handset only offers about 305px
+ * and they would wrap. Tightening the gap and the type keeps them on one row
+ * down to the narrowest width the site supports.
+ */
+@media (max-width: 360px) {
+  .home-links { gap: 0 0.75rem; }
+  .home-links a { font-size: 0.84rem; gap: 0.36rem; }
 }

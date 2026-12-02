@@ -87,7 +87,21 @@ export class AntPatchSimulation {
   private cameraOriginLocation: WebGLUniformLocation | null = null;
   private cameraSizeLocation: WebGLUniformLocation | null = null;
   private cameraCenterX = NEST_ENTRANCE.x;
-  private cameraCenterY = GRID_HEIGHT * 0.52;
+  /*
+   * Open on the nest entrance, not on the middle of the world.
+   *
+   * GRID_HEIGHT * 0.52 is row 58, and the surface is at row 42, so the camera
+   * used to load 16 rows underground. Everything above the grass line was
+   * scrolled off the top: the sky was gone and the grass arrived already cut
+   * off by the top edge of the stage, which is not a crop anyone chose.
+   *
+   * NEST_ENTRANCE.y is row 41, right at the mouth of the hole. clampCamera
+   * will not let the view run off the top of the world, so on a wide stage
+   * this settles at half the view height and the entrance lands a little
+   * above centre -- which is the useful framing anyway, since the colony digs
+   * downward and the tunnels want the room below.
+   */
+  private cameraCenterY = NEST_ENTRANCE.y;
   private cameraViewWidth = GRID_WIDTH;
   private cameraViewHeight = GRID_HEIGHT;
   private contextLost = false;

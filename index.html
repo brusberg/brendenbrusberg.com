@@ -163,10 +163,23 @@
         grid-template-rows: minmax(32rem, 68svh) auto max-content;
       }
 
+      /*
+       * No rule around the sections.
+       *
+       * These three used to carry a 1px gold border each, which read as three
+       * stacked boxes rather than one page -- and the boxes did not even agree
+       * with each other. .home-profile is styled over in src/profile.css with
+       * a margin and a border colour of its own, so its edges sat 16px inside
+       * these two at every width, which is the misalignment you could see down
+       * the left side. The gutter on .app is the single edge now, and every
+       * section shares it.
+       *
+       * .stage-wrap keeps a fill because that is the scene's own backdrop
+       * behind the canvas, not chrome drawn around it. The footer takes the
+       * page background so it reads as the bottom of the page.
+       */
       .stage-wrap,
-      .info-window,
-      .panel-footer {
-        border: 1px solid rgba(205, 187, 120, 0.22);
+      .info-window {
         background: #07100b;
       }
 
@@ -324,7 +337,16 @@
         grid-template-columns: minmax(15rem, 0.78fr) minmax(28rem, 1.72fr);
         gap: clamp(1.1rem, 2vw, 2.2rem);
         min-height: 0;
-        padding: clamp(1.1rem, 2vw, 2rem);
+        /*
+         * Vertical padding only, matching .home-profile.
+         *
+         * The home panel lined up but Stats, History and Projects did not: this
+         * box sat on the page edge while its TEXT sat 27px inside it, so the
+         * nav and the disclaimer underneath started 27px to the left of the
+         * copy above them. Measured spread across those three panels was
+         * 40.6px, against 0 on the home panel.
+         */
+        padding: clamp(1.1rem, 2vw, 2rem) 0;
         overflow: visible;
       }
 
@@ -492,16 +514,26 @@
         font-weight: 820;
       }
 
+      /*
+       * font-weight was 820 on both of these, which is the LABEL weight, not
+       * the value weight -- the other four stat values are plain <strong> at
+       * 700. That matched the gold these were accidentally inheriting; with
+       * the colour fixed it would just read as two stats mysteriously bolder
+       * than the rest, so it inherits now.
+       *
+       * tabular-nums stays, and earns its place: the age ticks every 100ms,
+       * and proportional digits make it jitter as the numerals change width.
+       */
       .live-age {
         color: #fff8e8;
         font-variant-numeric: tabular-nums;
-        font-weight: 820;
+        font-weight: inherit;
       }
 
       .live-work-days {
         color: #fff8e8;
         font-variant-numeric: tabular-nums;
-        font-weight: 820;
+        font-weight: inherit;
       }
 
       .story-subhead {
@@ -554,7 +586,20 @@
         gap: 0.18rem;
       }
 
-      .stat-line span {
+      /*
+       * Direct child only -- this styles the LABEL, and it was reaching into
+       * the value as well.
+       *
+       * Current age and Days worked are the two live-updating stats, and their
+       * numbers are wrapped in <span class="live-age"> / "live-work-days"
+       * inside the <strong>. Those classes each set color: #fff8e8, plainly
+       * meaning the value to be white like the other four -- but `.stat-line
+       * span` (0,1,1) outranks a bare class (0,1,0), so the label's gold won
+       * and exactly the two live values came out gold. The other four are bare
+       * text in the <strong> and were never matched, which is why only those
+       * two looked wrong.
+       */
+      .stat-line > span {
         color: #d6bd68;
         font-size: 0.78rem;
         font-weight: 820;
@@ -883,63 +928,143 @@
         color: #ffec98;
       }
 
+      /*
+       * Four words, not four slabs.
+       *
+       * This was a grid of equal-width bordered buttons with the current one
+       * filled solid gold. Three things were wrong with it.
+       *
+       * Equal columns cannot work for these labels. Measured in Geist at 14px,
+       * "Projects and Writing" is 132.8px and "Stats" is 34.9px -- a ratio of
+       * 3.8 to 1 -- so the Stats cell ran about three quarters empty however it
+       * was styled. Sizing each item to its own text is what every site worth
+       * copying does here; none of them equalise.
+       *
+       * The buttons sat inside .panel-footer's own 1px border, so a bordered
+       * box held four more bordered boxes. That border is gone now and these
+       * follow it: the labels are the controls, and WCAG 1.4.11 only asks for
+       * a visible boundary where nothing else identifies the control.
+       *
+       * The solid gold fill made the quietest, most permanent thing on screen
+       * the loudest. This strip is pinned to the bottom of an app shell, not
+       * parked at the end of a long document, so it is always visible while
+       * the colony runs -- chrome that stays put should stay quiet. The
+       * current panel is marked by one 4px gold square instead, pointing at
+       * the panel it selects.
+       *
+       * Weight carries the active state rather than colour alone, and it stops
+       * at 500: going to 600 would move the later items 2.7px on every switch,
+       * which you can see. At 500 the furthest any item moves is 1.34px.
+       */
       .panel-map {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
-        gap: 0.48rem;
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 1.5rem;
+        row-gap: 0.25rem;
+        /* The idle colour lives on the container so only the active item overrides it. */
+        color: rgba(255, 248, 232, 0.58);
       }
 
       .panel-map button {
-        display: flex;
+        display: inline-flex;
         align-items: center;
-        justify-content: center;
-        min-height: 2.15rem;
-        border: 1px solid rgba(205, 187, 120, 0.28);
+        margin: 0;
+        /*
+         * 12 + 20 line-box + 11 + 1px border = 44px, WCAG 2.5.5 AAA.
+         * The bottom border is always present and usually transparent, so
+         * showing it on the current item costs no layout.
+         */
+        padding: 0.75rem 0 0.6875rem;
+        border: 0;
+        border-bottom: 1px solid transparent;
         border-radius: 0;
-        color: #fff8e8;
-        background: rgba(205, 187, 120, 0.055);
+        color: inherit;
+        background: none;
         font: inherit;
-        font-size: 0.72rem;
-        font-weight: 820;
+        font-size: 0.875rem;
+        font-weight: 400;
+        line-height: 1.43;
         letter-spacing: 0;
         text-align: left;
-        text-transform: uppercase;
+        text-transform: none;
+        cursor: pointer;
+        transition: color 180ms ease-out, border-color 180ms ease-out;
       }
 
+      /*
+       * The current item is underlined, not flagged with a leading square.
+       *
+       * A 4px marker plus its 8px gap sat INSIDE each button and reserved that
+       * space on every item, so all four labels began 12px right of their own
+       * boxes. The boxes lined up with the page; the words did not, and the
+       * disclaimer underneath -- which has no marker -- started 12px further
+       * left than the nav above it. Reserving the space avoided reflow and
+       * broke the left margin instead, which is the worse trade on a page
+       * whose whole point is one shared edge.
+       *
+       * An underline takes no horizontal room at all, so the labels start
+       * exactly where the H1, the scene and the disclaimer do.
+       */
       .panel-map button:hover {
-        border-color: rgba(255, 236, 152, 0.58);
-        color: #ffec98;
+        color: #fff8e8;
+        border-bottom-color: rgba(214, 189, 104, 0.5);
       }
 
       .panel-map button[aria-current='page'] {
-        color: #08100b;
-        background: #d6bd68;
+        color: #fff8e8;
+        font-weight: 500;
+        border-bottom-color: #d6bd68;
+      }
+
+      /*
+       * The site had no :focus-visible rule anywhere, on any control, so
+       * keyboard focus was whatever the browser happened to draw -- which on a
+       * near-black background is often almost nothing.
+       */
+      .panel-map button:focus-visible {
+        outline: 1px solid #ffec98;
+        outline-offset: 4px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .panel-map button {
+          transition: none;
+        }
       }
 
       .panel-footer {
         display: grid;
         align-content: start;
-        gap: 0.42rem;
+        gap: clamp(0.6rem, 1.1vw, 0.95rem);
         min-height: 3.65rem;
-        padding: clamp(0.45rem, 0.9vw, 0.72rem);
+        /*
+         * Vertical padding only. The horizontal padding that used to be here
+         * is what set the nav 12px inside the stage edge above it; the gutter
+         * is .app's job, so every section can share one left edge.
+         */
+        padding: clamp(0.45rem, 0.9vw, 0.72rem) 0 0;
       }
 
+      /*
+       * Last thing on the page, under the nav rather than above it. It is a
+       * disclaimer, not a heading, and it was sitting where a heading goes.
+       */
       .site-disclaimer {
         margin: 0;
-        color: rgba(247, 241, 223, 0.54);
+        color: rgba(247, 241, 223, 0.42);
         font-size: 0.68rem;
         line-height: 1.15;
-        text-align: center;
+        /* Shares the nav's left edge; centred under a left-aligned row read as a stray. */
+        text-align: left;
       }
 
-      .panel-footer .panel-map {
-        height: auto;
-      }
-
-      .panel-footer .panel-map button {
-        min-height: 2.65rem;
-        text-align: center;
-      }
+      /*
+       * The two .panel-footer .panel-map overrides that were here (height:auto,
+       * and min-height + text-align:center on the buttons) belonged to the
+       * centred-slab version. Deleted rather than overridden: centring the text
+       * inside an intrinsically-sized item does nothing, and the min-height is
+       * now carried by the padding that makes the 44px target.
+       */
 
       @media (max-width: 980px) {
         body {
@@ -1012,12 +1137,15 @@
           grid-template-columns: 1fr;
         }
 
-        .panel-map {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
+        /*
+         * A 2-column grid override lived here. It would silently do nothing to
+         * the flex row above and then surprise whoever next touched this file,
+         * so it is gone; flex-wrap handles narrow widths on its own.
+         */
 
+        /* Vertical only here too, or the phone layout re-creates the inset. */
         .info-window {
-          padding: 1rem;
+          padding: 1rem 0;
         }
 
         .info-main h1 {
@@ -1095,11 +1223,17 @@
             <h1>Brenden Brusberg</h1>
             <p class="home-location">Based in Jersey City. Working in New York City.</p>
             <p class="home-intro">I work on designing platforms to better understand and evaluate complex systems in organizations, leveraging multidisciplinary skills and teams to nurture real value.</p>
+<!--
+              Icon plus label, the same pairing the resume page already uses for
+              this exact set of links. The glyphs are inline and aria-hidden: the
+              label is the accessible name, so the icon adds recognition without
+              adding anything for a screen reader to read out twice.
+            -->
             <nav class="home-links" aria-label="Primary links">
-              <a href="/resume/">Resume</a>
-              <a href="https://github.com/brusberg" target="_blank" rel="noreferrer">GitHub</a>
-              <a href="https://www.linkedin.com/in/brendends/" target="_blank" rel="noreferrer">LinkedIn</a>
-              <a href="mailto:brenbrus@gmail.com">Email</a>
+              <a href="/resume/"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M5 2h9l5 5v15H5V2zm3 10.5h8V14H8v-1.5zm0 3.5h8v1.5H8V16z"/></svg>Resume</a>
+              <a href="https://github.com/brusberg" target="_blank" rel="noreferrer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.9 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.2 4.9 18.2 5.2 18.2 5.2c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>GitHub</a>
+              <a href="https://www.linkedin.com/in/brendends/" target="_blank" rel="noreferrer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.03-1.85-3.03-1.85 0-2.13 1.44-2.13 2.94v5.66H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46zM5.34 7.43a2.07 2.07 0 1 1 0-4.13 2.07 2.07 0 0 1 0 4.13m1.78 13.02H3.56V9h3.56zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0"/></svg>LinkedIn</a>
+              <a href="mailto:brenbrus@gmail.com"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h17A1.5 1.5 0 0 1 22 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5zM4.3 6l7.7 5.9L19.7 6zM20 7.9l-7.4 5.7a1 1 0 0 1-1.2 0L4 7.9V18h16z"/></svg>Email</a>
             </nav>
           </div>
           <figure class="home-portrait"><img src="/art/laplacian-web.png" alt="Laplacian profile still of Brenden Brusberg" width="400" height="300" decoding="async" fetchpriority="high" /></figure>
@@ -1145,8 +1279,8 @@
       </section>
 
       <footer class="panel-footer">
-        <p class="site-disclaimer">All opinions are my own and do not represent my employer.&nbsp;:)</p>
         <nav class="panel-map" aria-label="Panel map" id="panel-map"></nav>
+        <p class="site-disclaimer">All opinions are my own and do not represent my employer.&nbsp;:)</p>
       </footer>
     </main>
 
@@ -8336,15 +8470,77 @@
           }
         }
 
+        /*
+         * Pick the column count that makes the cards as large as they can be,
+         * instead of reading it off the width alone.
+         *
+         * This used to be a width ladder -- 5 columns over 1280, 4 over 860,
+         * 3 over 500 -- with the card capped at 320px. It never looked at
+         * size.h, so a wide, tall window got the MOST columns and therefore
+         * the SMALLEST cards, and then left the bottom half of the frame
+         * empty. At 1581x900 that was 5 columns of 269px filling 566px of a
+         * 900px frame. It also had no notion of a balanced grid: 9 pieces
+         * over 4 columns is 4 + 4 + 1, which strands one card alone on its
+         * own row.
+         *
+         * So: try every column count, size the card to whichever of width or
+         * height binds first, and keep the best. Fewer columns win whenever
+         * the height allows it, which is the whole point -- the same 1581x900
+         * frame now gets 3 columns of ~329px in a full 3 + 3 + 3.
+         */
         layoutCards(size) {
           const count = this.items.length;
           const margin = clamp(size.w * 0.045, 18, 62);
-          const cols = size.w > 1280 ? 5 : size.w > 860 ? 4 : size.w > 500 ? 3 : 2;
           const gap = clamp(size.w * 0.018, 10, 28);
+          const ASPECT = 0.68;            // card height as a fraction of its width
+          const HEADING = 48;             // the panel title sits above the grid
+          const availW = size.w - margin * 2;
+          const availH = size.h - margin * 2 - HEADING;
+          /*
+           * The floor has to scale too. A flat 120px was wider than a phone
+           * could take: the art stage is about 364px, which leaves 328px after
+           * margins, and three columns clamped up to 120 need 380 -- so the
+           * grid ran off the right edge and had to be panned to see.
+           */
+          const minW = size.w < 620 ? 96 : 120;
+          const maxW = size.w < 620 ? 240 : 560;
+
+          let cols = 1;
+          let cardW = minW;
+          let bestScore = -1;
+          for (let c = 1; c <= count; c += 1) {
+            const r = Math.ceil(count / c);
+            const fromWidth = (availW - gap * (c - 1)) / c;
+            const fromHeight = (availH - gap * (r - 1)) / r / ASPECT;
+            /*
+             * Score on the size this column count actually earns: capped, but
+             * NOT floored.
+             *
+             * Flooring at minW before comparing let a hopeless layout win. One
+             * column of 9 cards earns a 55px card, but clamping reported it as
+             * 120px, which beat the 111px that two real columns earned -- so a
+             * short phone got a single column nine rows deep, overflowing by
+             * about 400px. The floor belongs on the winner, not on the
+             * comparison.
+             */
+            const earned = Math.min(fromWidth, fromHeight, maxW);
+            /*
+             * Penalise a ragged last row a few percent per empty slot. A
+             * genuinely larger card still wins, but when two column counts
+             * come out the same size -- 3 and 4 both give 329px at 1581x900 --
+             * the one that fills its rows takes it.
+             */
+            const orphans = c - (count - (r - 1) * c);
+            const score = earned * (1 - 0.06 * (orphans / c));
+            if (score > bestScore + 0.01) {
+              bestScore = score;
+              cols = c;
+              cardW = clamp(earned, minW, maxW);
+            }
+          }
+
           const rows = Math.ceil(count / cols);
-          const widthDrivenW = (size.w - margin * 2 - gap * (cols - 1)) / cols;
-          const cardW = clamp(widthDrivenW, 120, size.w < 620 ? 210 : 320);
-          const imageH = cardW * 0.68;
+          const imageH = cardW * ASPECT;
           const cardH = imageH;
           const usedW = cols * cardW + gap * (cols - 1);
           const startX = Math.max(margin, (size.w - usedW) * 0.5);
