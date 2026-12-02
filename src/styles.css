@@ -128,7 +128,13 @@ a {
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 0.3rem;
+  /*
+   * One gap for all three blocks in the HUD, absorbing the two padding-tops
+   * that came off the tracker and the chart. Those made the spacing uneven:
+   * triangle-to-tracker was 0.3rem + 0.22rem = 8.3px while tracker-to-chart
+   * was 0.3rem + 0.34rem = 10.2px. A flat 0.6rem is 9.6px for both.
+   */
+  gap: 0.6rem;
   min-width: 0;
 }
 
@@ -225,16 +231,12 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-.simant-panel {
-  grid-area: note;
-  position: relative;
-  z-index: 2;
-  display: grid;
-  align-content: start;
-  min-width: 0;
-  padding: 0.55rem 0 0;
-  border-top: 1px solid rgba(238, 220, 167, 0.16);
-}
+/*
+ * .simant-panel is gone. The class appears zero times in markup -- index.html,
+ * ant.html and every .js/.ts in the repo -- so this ruleset has never rendered
+ * and the divider it declared was never on the page. Only .simant-note is ever
+ * applied, and that one is left alone.
+ */
 
 .simant-note {
   margin: 0;
@@ -275,8 +277,15 @@ a {
   gap: 0.35rem;
   justify-self: stretch;
   width: 100%;
-  padding-top: 0.22rem;
-  border-top: 1px solid rgba(238, 220, 167, 0.13);
+  /*
+   * No line. This sits inside .allocation-panel, which already has a 1px
+   * border, its own fill AND a box-shadow -- so a rule in here is a box inside
+   * a box, on the smallest elements on the site. At the phone size, where the
+   * labels are set at 0.46rem, a 1px rule is roughly 0.77x the stem of the
+   * type it separates: the heaviest line-to-type proportion anywhere here.
+   * The separation moves to .allocation-control's gap.
+   */
+  padding-top: 0;
 }
 
 .ant-tracker div {
@@ -315,8 +324,8 @@ a {
   gap: 0.22rem;
   width: min(100%, 10.5rem);
   min-width: 0;
-  padding-top: 0.34rem;
-  border-top: 1px solid rgba(238, 220, 167, 0.13);
+  /* Same panel, same argument as .ant-tracker above. */
+  padding-top: 0;
 }
 
 /*
@@ -748,9 +757,7 @@ h1 {
     display: none;
   }
 
-  .simant-panel {
-    padding-top: 0.52rem;
-  }
+  /* The phone override for .simant-panel went with it; same dead class. */
 
   .simant-note {
     font-size: 0.74rem;

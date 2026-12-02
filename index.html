@@ -101,6 +101,24 @@
     </script>
     <style>
       :root {
+        /*
+         * The site's only divider, and the one job it is allowed to do: mark a
+         * chrome/content seam -- fixed furniture against scrolling content.
+         * Nothing else on this site gets a line.
+         *
+         * It replaces four near-identical gold values that were doing one job
+         * between them: rgba(205,187,120,0.24) at 1.63:1, (205,187,120,0.18) at
+         * 1.40:1, (238,220,167,0.16) at 1.45:1 and (238,220,167,0.13) at
+         * 1.33:1. Two base golds, 0.30 of a contrast ratio end to end -- a
+         * spread nobody can see, so it encoded nothing and read as drift.
+         *
+         * Derived from the text colour rather than the gold, because on this
+         * page #d6bd68 means "link" and #cdbb78 means "label"; a gold line made
+         * gold mean a third thing. At 0.22 it composites to #3e433c: 1.90:1 on
+         * the page and 1.91:1 on the panel, so one token covers both, and it is
+         * more visible than any of the four it replaces.
+         */
+        --rule: rgba(255, 248, 232, 0.22);
         color: #fff8e8;
         background: #08100b;
         font-family:
@@ -476,9 +494,28 @@
         color: #ffec98;
       }
 
+      /*
+       * No cap on this block.
+       *
+       * The rule drew on exactly ONE panel of four: Main hides .info-window
+       * outright, Projects zeroes it via .app.is-art-panel and Stats via
+       * .app.is-stats-panel. So it was a default that every panel which could
+       * show it had been individually patched to hide, except History -- and
+       * the two screenshots that looked like separate problems (a block with no
+       * line above it, and a lone bar on History) were this one rule seen from
+       * either side. Deleting the default is what makes the per-panel hacks
+       * unnecessary, rather than adding the rule back to the other three.
+       *
+       * It also failed on width: a full-width line above a block that then
+       * splits into 2 columns (3 on History above 1500px) claims one region
+       * where parallel reading paths begin. The h1 and summary above already
+       * announce the block.
+       *
+       * The space is paid back in em, not rem, because font-size here is a
+       * clamp() -- a px or rem gap would only be right at one viewport.
+       */
       .info-story {
-        border-top: 1px solid rgba(205, 187, 120, 0.24);
-        padding-top: 0.95rem;
+        margin-top: 1.5em;
         color: rgba(247, 241, 223, 0.68);
         font-size: clamp(0.9rem, 1.15vw, 1.04rem);
         line-height: 1.35;
@@ -545,11 +582,23 @@
         text-transform: uppercase;
       }
 
+      /*
+       * The gold subhead is the separator; the rules were a second encoding.
+       *
+       * These were the most defensible lines on the site -- full width, five
+       * genuinely unrelated sections, and :first-child already suppressed, the
+       * one divider here that obeyed the no-line-before-the-first-item rule.
+       * They still go, on a measurement rather than a principle: the gap
+       * between sections is 29.44px against 5.44px from a subhead to its own
+       * body text, a ratio of 5.4, so the boundary was already carried five
+       * times over by a 13.12px/860/uppercase/#d6bd68 label.
+       *
+       * The 29.44px is preserved to the pixel as margin alone instead of
+       * margin + padding + rule, so nothing moves but the lines.
+       */
       .story-section {
         break-inside: avoid;
-        border-top: 1px solid rgba(205, 187, 120, 0.18);
-        margin-top: 1rem;
-        padding-top: 0.84rem;
+        margin-top: 1.84rem;
       }
 
       .story-section:first-child {
@@ -567,9 +616,20 @@
       }
 
 
+      /*
+       * The ratio fix, which is the real content of this change.
+       *
+       * gap was 0.42rem and .stat-line's padding-top was also 0.42rem -- the
+       * space BETWEEN two rows was exactly the space INSIDE one, a ratio of
+       * 1.0. That is why six hairlines felt load-bearing: they were covering a
+       * spacing bug. With the gap at 2.5x its old value the gold uppercase
+       * label groups each row on its own, and the table still reads as a table.
+       *
+       * Do not remove the rules without this.
+       */
       .stat-list {
         display: grid;
-        gap: 0.42rem;
+        gap: 1.05rem;
         margin: 0.2rem 0 0.72rem;
       }
 
@@ -577,8 +637,14 @@
         display: grid;
         grid-template-columns: minmax(8rem, 0.75fr) minmax(8rem, 1fr);
         gap: 0.7rem;
-        border-top: 1px solid rgba(205, 187, 120, 0.18);
-        padding-top: 0.42rem;
+        /*
+         * Not a divider change -- a real bug the rules were hiding. .stat-list
+         * is a grid inside .info-story's multicol, and at 1920px the "Countries
+         * visited" row FRAGMENTED across the column break: the label sat at the
+         * bottom of column 1 and its own value at the top of column 2,
+         * orphaned. break-inside keeps the row whole.
+         */
+        break-inside: avoid;
       }
 
       .stat-line-wide {
@@ -610,9 +676,8 @@
         color: #fff8e8;
       }
 
+      /* Only the thing that is genuinely panel-specific survives here. */
       .app.is-art-panel .info-story {
-        border-top: 0;
-        padding-top: 0;
         columns: 1;
       }
 
@@ -620,11 +685,11 @@
         margin-top: 0;
       }
 
-      .app.is-stats-panel .info-story {
-        border-top: 0;
-        padding-top: 0;
-        columns: 2 20rem;
-      }
+      /*
+       * .app.is-stats-panel .info-story is gone. Once the base rule has no
+       * border and no padding-top, all it said was `columns: 2 20rem`, which is
+       * the base value -- the whole block existed to switch the divider off.
+       */
 
       .app.is-mandelbrot-panel .summary {
         font-size: clamp(0.9rem, 1.15vw, 1.04rem);
@@ -812,7 +877,15 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.8rem;
-        border-bottom: 1px solid rgba(205, 187, 120, 0.18);
+        /*
+         * The one line that stays, and the only one of the nine that fails the
+         * removal test -- take it away and the modal title merges into the
+         * modal body. It is also the only place where the two sides are
+         * different KINDS of thing: a heading and a Close button above, and
+         * .popout-body { overflow: auto } scrolling beneath. Fixed furniture
+         * against moving content is the one job a rule still has here.
+         */
+        border-bottom: 1px solid var(--rule);
         padding-bottom: 0.6rem;
       }
 

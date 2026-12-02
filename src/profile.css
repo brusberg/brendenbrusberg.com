@@ -51,17 +51,44 @@
 .home-portrait { margin: 0; }
 .home-portrait img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid rgba(205, 187, 120, 0.38); }
 .home-facts { grid-area: facts; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; margin: 0; }
-.home-facts div { border-top: 1px solid rgba(238, 220, 167, 0.16); padding-top: 0.55rem; }
+/*
+ * No caps on the three fact columns.
+ *
+ * Measured at 1920px, the three rules sat at x 747.1 / 1000.9 / 1254.7, each
+ * 239.4px wide with 14.4px gaps -- and .home-note's 388.4px rule sat on the
+ * SAME y. That is not four dividers; it is one 1158px line with three notches
+ * cut in it, and a break in a rule is its own signal: it says the things
+ * either side are unrelated, when CURRENT / FOCUS / TOOLS are one set of
+ * facts. It was also the wrong axis -- columns side by side take a vertical
+ * rule or nothing, never three horizontal caps, which read as a broken table
+ * header.
+ *
+ * Nothing replaces them: the gold uppercase dt already announces each column,
+ * and the 14.4px column gap against the 4.48px dt/dd gap is already 3.2x.
+ */
+.home-facts div { padding-top: 0; }
 .home-facts dt { margin-bottom: 0.28rem; color: #cdbb78; font-size: 0.68rem; font-weight: 790; text-transform: uppercase; }
 .home-facts dd { margin: 0; color: rgba(255, 248, 232, 0.92); font-size: clamp(0.8rem, 1.04vw, 0.96rem); line-height: 1.4; font-weight: 650; }
-.home-note { grid-area: note; margin: 0; padding-top: 0.55rem; border-top: 1px solid rgba(238, 220, 167, 0.16); color: rgba(247, 241, 223, 0.7); font-size: 0.9rem; line-height: 1.5; }
+/*
+ * The fourth notch in that same line, and the worst of them: .home-note is a
+ * bare <p> with no dt, so its rule dressed the SimAnt paragraph as a fourth
+ * CURRENT / FOCUS / TOOLS column, which it is not. It already has its own grid
+ * column and its own dimmer tone; position and colour carry it.
+ */
+.home-note { grid-area: note; margin: 0; padding-top: 0; color: rgba(247, 241, 223, 0.7); font-size: 0.9rem; line-height: 1.5; }
 .home-note a { color: #cdbb78; text-underline-offset: 0.15em; }
 @media (max-width: 1800px) {
   .app.is-ants-panel .home-profile { grid-template-columns: minmax(0, 1fr); grid-template-areas: "identity" "facts" "note"; }
 }
 @media (max-width: 700px) {
   /* Same single edge on small screens: the gutter is .app's, not this block's. */
-  .app.is-ants-panel .home-profile { margin: 0; padding: 0.85rem 0; gap: 1.2rem; }
+  /*
+   * Same single edge on small screens, and the area gap goes 1.2rem -> 1.75rem
+   * because the facts list below is now internally 1.35rem: the gap BETWEEN
+   * the three stacked areas has to beat the gap WITHIN one, or the block
+   * inverts and reads as one long list instead of three groups.
+   */
+  .app.is-ants-panel .home-profile { margin: 0; padding: 0.85rem 0; gap: 1.75rem; }
   .home-identity { grid-template-columns: minmax(0, 1fr) 5.5rem; grid-template-areas: "title portrait" "location location" "intro intro" "links links"; gap: 0.85rem; }
   .home-copy { display: contents; }
   .home-identity h1 { grid-area: title; font-size: clamp(1.8rem, 7.5vw, 2.6rem); }
@@ -76,7 +103,13 @@
    */
   .home-links { grid-area: links; display: flex; flex-wrap: wrap; gap: 0 1.15rem; }
   .home-links a { font-size: 0.88rem; }
-  .home-facts { grid-template-columns: minmax(0, 1fr); }
+  /*
+   * Stacked, the three facts lose the 14.4px column gutter that was separating
+   * them, so the row gap has to carry it alone: 1.35rem against the 4.48px
+   * dt/dd gap is 4.8x. This is the only place the stacked answer differs from
+   * the desktop one, and it differs toward more space, not toward a line.
+   */
+  .home-facts { grid-template-columns: minmax(0, 1fr); gap: 1.35rem; }
   .home-facts dd { font-size: 0.95rem; }
 }
 
