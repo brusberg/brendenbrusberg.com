@@ -81,7 +81,6 @@
   .app.is-ants-panel .home-profile { grid-template-columns: minmax(0, 1fr); grid-template-areas: "identity" "facts" "note"; }
 }
 @media (max-width: 700px) {
-  /* Same single edge on small screens: the gutter is .app's, not this block's. */
   /*
    * Same single edge on small screens, and the area gap goes 1.2rem -> 1.75rem
    * because the facts list below is now internally 1.35rem: the gap BETWEEN
@@ -89,19 +88,12 @@
    * inverts and reads as one long list instead of three groups.
    */
   .app.is-ants-panel .home-profile { margin: 0; padding: 0.85rem 0; gap: 1.75rem; }
-  .home-identity { grid-template-columns: minmax(0, 1fr) 5.5rem; grid-template-areas: "title portrait" "location location" "intro intro" "links links"; gap: 0.85rem; }
-  .home-copy { display: contents; }
-  .home-identity h1 { grid-area: title; font-size: clamp(1.8rem, 7.5vw, 2.6rem); }
-  .home-location { grid-area: location; margin: 0; }
-  .home-intro { grid-area: intro; margin: 0; font-size: 1rem; }
-  .home-portrait { grid-area: portrait; }
-  .home-portrait img { aspect-ratio: 1; }
   /*
    * One wrapping row on phones too. With no box around each link the four fit
    * across a 375px screen comfortably, so the 2x2 grid that used to be here --
    * and the stranded "Email" before it -- are both moot.
    */
-  .home-links { grid-area: links; display: flex; flex-wrap: wrap; gap: 0 1.15rem; }
+  .home-links { display: flex; flex-wrap: wrap; gap: 0 1.15rem; }
   .home-links a { font-size: 0.88rem; }
   /*
    * Stacked, the three facts lose the 14.4px column gutter that was separating
@@ -111,6 +103,42 @@
    */
   .home-facts { grid-template-columns: minmax(0, 1fr); gap: 1.35rem; }
   .home-facts dd { font-size: 0.95rem; }
+}
+
+/*
+ * Where the portrait stops standing beside the whole block.
+ *
+ * These rules used to fire at 700px along with everything above, and that is
+ * what made the portrait look marooned: crossing 700 flips .home-copy to
+ * display: contents and re-lays the identity block as
+ *
+ *     "title portrait" / "location location" / "intro intro" / "links links"
+ *
+ * so the portrait shares a row with the H1 ALONE and is sized to it -- 88px
+ * square -- instead of standing the full height of the text column at the
+ * 12rem-16rem its own track asks for. At a 696px window that is a 2.2x drop
+ * in size with nothing else on the row to justify it, and it reads as a stamp
+ * stuck in the corner.
+ *
+ * 700px was far too generous a threshold for a reflow that only phones need.
+ * The two-column arrangement still fits comfortably at 560: the portrait track
+ * is 12rem, the gap 12px, and "Brenden Brusberg" sets to about 290px at its
+ * 2.05rem floor, which leaves room in the 344px that remains. Below that the
+ * H1 and a 192px portrait genuinely stop sharing a line, and the stacked
+ * layout takes over.
+ *
+ * .home-links keeps its grid-area here and its flex display above, because the
+ * area only means anything while .home-copy is display: contents.
+ */
+@media (max-width: 560px) {
+  .home-identity { grid-template-columns: minmax(0, 1fr) 5.5rem; grid-template-areas: "title portrait" "location location" "intro intro" "links links"; gap: 0.85rem; }
+  .home-copy { display: contents; }
+  .home-identity h1 { grid-area: title; font-size: clamp(1.8rem, 7.5vw, 2.6rem); }
+  .home-location { grid-area: location; margin: 0; }
+  .home-intro { grid-area: intro; margin: 0; font-size: 1rem; }
+  .home-portrait { grid-area: portrait; }
+  .home-portrait img { aspect-ratio: 1; }
+  .home-links { grid-area: links; }
 }
 
 /*
