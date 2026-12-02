@@ -10,6 +10,23 @@
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://www.brendenbrusberg.com/" />
+    <!--
+      Only the latin upright face is preloaded. It is the one file on the
+      critical path; preloading the extended or italic faces would fetch 46 KB
+      that most visits never paint and defeat the unicode-range split that
+      makes them lazy in the first place.
+
+      crossorigin is required even though this is same-origin: fonts are always
+      fetched in CORS mode, and without it the preload is discarded and the
+      file downloaded a second time.
+    -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/geist-latin-wght-normal.woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/src/profile.css" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="website" />
@@ -100,6 +117,95 @@
 }
     </script>
     <style>
+      /*
+       * Geist Sans, self-hosted.
+       *
+       * Self-hosted rather than from a font CDN because browsers partition the
+       * HTTP cache per site now: a CDN copy is NOT reused across sites, so the
+       * only thing a third-party origin still buys you is an extra DNS lookup,
+       * TCP connection and TLS handshake before the download can start. Served
+       * from here it rides the connection the page is already using.
+       *
+       * Split by unicode-range so only what gets painted is fetched:
+       *   latin      28.7 KB  always -- this is the whole critical path
+       *   latin-ext  16.1 KB  only when an extended glyph paints. The site has
+       *                       three: the s and c of "Andrej Marsic" on the
+       *                       Projects panel.
+       *   italic     30.3 KB  only when italic paints. Five <em>s, all book
+       *                       titles, none on the home panel.
+       *
+       * The italic face is load-bearing rather than a nicety: font-synthesis is
+       * none below, so without a real italic every <em> would silently render
+       * upright. The one gap left is italic + extended, which has no file here;
+       * a letter needing both would fall back for that glyph alone, and the
+       * site has no such letter today.
+       *
+       * These are declared before :root so the font is discoverable as early
+       * as possible; the <link rel="preload"> in <head> starts the fetch
+       * earlier still, in parallel with parsing this stylesheet.
+       */
+      @font-face {
+        font-family: 'Geist';
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('/fonts/geist-latin-wght-normal.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+          U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+          U+FEFF, U+FFFD;
+      }
+
+      @font-face {
+        font-family: 'Geist';
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('/fonts/geist-latin-ext-wght-normal.woff2') format('woff2');
+        unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+          U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0,
+          U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+
+      @font-face {
+        font-family: 'Geist';
+        font-style: italic;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('/fonts/geist-latin-wght-italic.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+          U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+          U+FEFF, U+FFFD;
+      }
+
+      /*
+       * A fallback cut to Geist's measurements, so the swap does not move the
+       * page.
+       *
+       * font-display: swap means the first paint uses a system font and
+       * re-renders when Geist lands. Without this the two have different
+       * metrics and every line reflows on arrival -- Geist sets about 2.8%
+       * wider than Arial and sits taller in the line box.
+       *
+       * The three numbers are measured, not guessed. Against the site's own
+       * copy at 1000px, Geist advances 105268px to Arial's 102439, which is
+       * the 102.762% below. The ascent and descent overrides resolve against
+       * the ADJUSTED em, so Geist's 1.005 and 0.295 are each divided by that
+       * same 1.02762 -- verified in the browser, where this produces an exact
+       * match on both and leaves 0.7px of width drift per 1000px of text.
+       *
+       * Arial leads the src because the adjustment is computed from Arial.
+       * The others are there for platforms without it and are within about 1%,
+       * which is still far closer than no adjustment at all.
+       */
+      @font-face {
+        font-family: 'Geist Fallback';
+        src: local('Arial'), local('Helvetica Neue'), local('Segoe UI'), local('Roboto');
+        size-adjust: 102.762%;
+        ascent-override: 97.799%;
+        descent-override: 28.707%;
+        line-gap-override: 0%;
+      }
+
       :root {
         /*
          * The site's only divider, and the one job it is allowed to do: mark a
@@ -121,8 +227,14 @@
         --rule: rgba(255, 248, 232, 0.22);
         color: #fff8e8;
         background: #08100b;
+        /*
+         * Inter was named here but never actually loaded -- no @font-face, no
+         * link -- so every visitor fell straight through to ui-sans-serif and
+         * the site has been rendering in the system font all along.
+         */
         font-family:
-          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          Geist, 'Geist Fallback', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
         font-synthesis: none;
         text-rendering: geometricPrecision;
       }
