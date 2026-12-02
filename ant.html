@@ -32,10 +32,14 @@
           <div id="error-message" class="status-panel" hidden></div>
           <section class="allocation-panel" aria-label="Colony task allocation">
             <div class="allocation-control">
-              <div class="allocation-heading">
-                <span>Colony</span>
-                <strong>Task mix</strong>
-              </div>
+  <!--
+                The "Colony / Task mix" heading used to sit here. A labelled
+                triangle with FORAGE, DIG and NURSE on its three corners says
+                what it is on its own, and the words were taking the room the
+                triangle wanted. Nothing is lost for a screen reader: the
+                section is still labelled "Colony task allocation" and the
+                slider below is still "Colony task mix".
+              -->
               <svg id="allocation-triangle" class="allocation-triangle" viewBox="0 0 100 86" role="slider" tabindex="0" aria-label="Colony task mix">
                 <polygon class="allocation-field" points="50,6 8,78 92,78"></polygon>
                 <line x1="50" y1="6" x2="8" y2="78"></line>
@@ -46,7 +50,15 @@
                 <text class="allocation-label" x="81" y="43" transform="rotate(60 81 43)" aria-hidden="true">NURSE</text>
                 <circle id="allocation-thumb" class="allocation-thumb" cx="44" cy="52" r="5"></circle>
               </svg>
-              <div class="ant-tracker" aria-label="Live ant colony tracker">
+<!--
+                role="group" is load-bearing, not decoration: a plain <div> has
+                the implicit role "generic", which PROHIBITS an accessible
+                name, so this aria-label was being discarded outright. The
+                grouping here really is visual-only, so the role is what lets
+                the label exist. Not an <hr> and not role="separator" -- the
+                name is the fix, and a separator would only interrupt.
+              -->
+              <div class="ant-tracker" role="group" aria-label="Live ant colony tracker">
                 <div>
                   <span>Ants</span>
                   <strong id="ant-count">3</strong>
@@ -60,7 +72,7 @@
                   <strong id="brood-count">0</strong>
                 </div>
               </div>
-              <div class="hunger-chart allocation-hunger-chart" aria-label="Worker hunger chart">
+              <div class="hunger-chart allocation-hunger-chart" role="group" aria-label="Worker hunger chart">
                 <div class="hunger-chart-heading">
                   <span>Hunger</span>
                   <strong id="hunger-max">0%</strong>

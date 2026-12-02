@@ -1,8 +1,61 @@
+/*
+ * Geist again, because ant.html is its own document inside the iframe and
+ * cannot inherit the parent's @font-face rules.
+ *
+ * Declaring all three faces costs nothing even though this page only ever
+ * paints basic latin: unicode-range and font-style mean the browser fetches a
+ * file only when a glyph needs it, and the files are the same URLs the parent
+ * page already warmed, so they come from cache.
+ *
+ * The fallback's three numbers are measured against Geist; the reasoning is
+ * written out once, beside the matching block in index.html.
+ */
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/geist-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/geist-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Geist';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/geist-latin-wght-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Geist Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Segoe UI'), local('Roboto');
+  size-adjust: 102.762%;
+  ascent-override: 97.799%;
+  descent-override: 28.707%;
+  line-gap-override: 0%;
+}
+
 :root {
   color: #f7f1df;
   background: #151812;
   font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    Geist, 'Geist Fallback', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
   font-synthesis: none;
   text-rendering: geometricPrecision;
 }
@@ -112,7 +165,8 @@ a {
   z-index: 4;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  width: min(11.6rem, calc(100% - 1.3rem));
+  /* 11.6rem left BROOD 1.4px of slack in its cell once the type grew. */
+  width: min(12.2rem, calc(100% - 1.3rem));
   min-width: 0;
   padding: 0.55rem 0.59rem 0.59rem;
   border: 1px solid rgba(238, 220, 167, 0.18);
@@ -127,18 +181,16 @@ a {
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 0.3rem;
+  /*
+   * One gap for all three blocks in the HUD, absorbing the two padding-tops
+   * that came off the tracker and the chart. Those made the spacing uneven:
+   * triangle-to-tracker was 0.3rem + 0.22rem = 8.3px while tracker-to-chart
+   * was 0.3rem + 0.34rem = 10.2px. A flat 0.6rem is 9.6px for both.
+   */
+  gap: 0.6rem;
   min-width: 0;
 }
 
-.allocation-heading {
-  display: grid;
-  justify-items: center;
-  gap: 0.18rem;
-  text-align: center;
-}
-
-.allocation-heading span,
 .allocation-values span {
   color: #cdbb78;
   font-size: 0.65rem;
@@ -147,47 +199,62 @@ a {
   text-transform: uppercase;
 }
 
-.allocation-heading strong {
-  color: rgba(255, 248, 232, 0.92);
-  font-size: 0.93rem;
-  line-height: 1.1;
-}
-
+/*
+ * Bigger, now that "Colony / Task mix" is not sitting on top of it.
+ *
+ * The strokes and the label type below are given in viewBox units, so they
+ * scale with this width. Growing 5.1rem -> 8.4rem is a 1.65x enlargement, and
+ * leaving the stroke widths alone would have thickened every line by the same
+ * factor and turned a fine diagram into a heavy one. Each one is scaled back
+ * so the triangle reads at the same weight it always did, just larger.
+ */
 .allocation-triangle {
-  width: min(100%, 5.1rem);
+  width: min(100%, 8.4rem);
   aspect-ratio: 100 / 86;
   overflow: visible;
   touch-action: none;
   cursor: crosshair;
 }
 
+/* 1.4 / 1.65 -- same rendered hairline at the larger size. */
 .allocation-triangle line {
   stroke: rgba(247, 241, 223, 0.2);
-  stroke-width: 1.4;
+  stroke-width: 0.85;
 }
 
 .allocation-field {
   fill: rgba(247, 241, 223, 0.055);
   stroke: rgba(185, 208, 143, 0.45);
-  stroke-width: 1.8;
+  stroke-width: 1.1;
 }
 
+/*
+ * The thumb keeps r="5" rather than shrinking with the rest: at the new size
+ * that is a ~13px dot instead of an ~8px one, which is the one element here
+ * meant to be grabbed with a finger.
+ */
 .allocation-thumb {
   fill: #b9d08f;
   stroke: #fff8e8;
-  stroke-width: 1.6;
+  stroke-width: 0.97;
 }
 
 .allocation-label {
-  fill: rgba(205, 187, 120, 0.92);
+  fill: #d6bd68;
   dominant-baseline: middle;
-  font-size: 11px;
+  /*
+   * 10 viewBox units against a 134px-wide triangle is about 13.4px on screen.
+   * These sit rotated along two of the three edges, and rotated type needs
+   * more size than upright type to stay as easy to read, so this runs a touch
+   * larger than the tracker labels below it rather than matching them.
+   */
+  font-size: 10px;
   font-weight: 850;
-  letter-spacing: 0;
+  letter-spacing: 0.04em;
   paint-order: stroke fill;
   pointer-events: none;
-  stroke: rgba(17, 20, 15, 0.78);
-  stroke-width: 2px;
+  stroke: rgba(13, 16, 12, 0.9);
+  stroke-width: 1.6px;
   text-anchor: middle;
 }
 
@@ -217,16 +284,12 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-.simant-panel {
-  grid-area: note;
-  position: relative;
-  z-index: 2;
-  display: grid;
-  align-content: start;
-  min-width: 0;
-  padding: 0.55rem 0 0;
-  border-top: 1px solid rgba(238, 220, 167, 0.16);
-}
+/*
+ * .simant-panel is gone. The class appears zero times in markup -- index.html,
+ * ant.html and every .js/.ts in the repo -- so this ruleset has never rendered
+ * and the divider it declared was never on the page. Only .simant-note is ever
+ * applied, and that one is left alone.
+ */
 
 .simant-note {
   margin: 0;
@@ -252,13 +315,30 @@ a {
   text-underline-offset: 0.12em;
 }
 
+/*
+ * Fill the panel, like the hunger chart below already does.
+ *
+ * This was capped at 8.75rem while .hunger-chart sits at 10.5rem and stretches,
+ * so the HUNGER bar ran visibly wider than the ANTS / FOOD / BROOD row above
+ * it and the little panel had two different measures in it. Stretching both
+ * means the panel's own width is the only thing that sets this, and BROOD gets
+ * room instead of the 1.5px it had.
+ */
 .ant-tracker {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.35rem;
-  width: min(100%, 8.75rem);
-  padding-top: 0.22rem;
-  border-top: 1px solid rgba(238, 220, 167, 0.13);
+  justify-self: stretch;
+  width: 100%;
+  /*
+   * No line. This sits inside .allocation-panel, which already has a 1px
+   * border, its own fill AND a box-shadow -- so a rule in here is a box inside
+   * a box, on the smallest elements on the site. At the phone size, where the
+   * labels are set at 0.46rem, a 1px rule is roughly 0.77x the stem of the
+   * type it separates: the heaviest line-to-type proportion anywhere here.
+   * The separation moves to .allocation-control's gap.
+   */
+  padding-top: 0;
 }
 
 .ant-tracker div {
@@ -268,18 +348,24 @@ a {
   min-width: 0;
 }
 
+/*
+ * ANTS / FOOD / BROOD were set at 0.54rem, which is 8.6px -- below the size
+ * at which uppercase is comfortably readable, and uppercase at that size with
+ * letter-spacing: 0 is harder still, because the counters close up. Bigger,
+ * and tracked out slightly, which is what small caps want.
+ */
 .ant-tracker span {
   color: #cdbb78;
-  font-size: 0.54rem;
+  font-size: 0.64rem;
   font-weight: 790;
-  letter-spacing: 0;
+  letter-spacing: 0.05em;
   line-height: 1;
   text-transform: uppercase;
 }
 
 .ant-tracker strong {
   color: #fff8e8;
-  font-size: 0.82rem;
+  font-size: 0.98rem;
   font-weight: 760;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -291,12 +377,18 @@ a {
   gap: 0.22rem;
   width: min(100%, 10.5rem);
   min-width: 0;
-  padding-top: 0.34rem;
-  border-top: 1px solid rgba(238, 220, 167, 0.13);
+  /* Same panel, same argument as .ant-tracker above. */
+  padding-top: 0;
 }
 
+/*
+ * Drops the base rule's 10.5rem cap so this matches the tracker exactly. The
+ * two stacked blocks in this panel should share one measure; they were 6.3px
+ * apart, which is just enough to look like a mistake rather than a choice.
+ */
 .allocation-hunger-chart {
   justify-self: stretch;
+  width: 100%;
 }
 
 .hunger-chart-heading {
@@ -310,7 +402,8 @@ a {
 .hunger-chart-heading span,
 .hunger-chart-heading strong {
   color: #cdbb78;
-  font-size: 0.54rem;
+  font-size: 0.64rem;
+  letter-spacing: 0.05em;
   font-weight: 790;
   letter-spacing: 0;
   line-height: 1;
@@ -717,40 +810,35 @@ h1 {
     display: none;
   }
 
-  .simant-panel {
-    padding-top: 0.52rem;
-  }
+  /* The phone override for .simant-panel went with it; same dead class. */
 
   .simant-note {
     font-size: 0.74rem;
     line-height: 1.28;
   }
 
-  .allocation-heading span {
-    font-size: 0.58rem;
-  }
-
-  .allocation-heading strong {
-    font-size: 0.82rem;
-  }
-
   .allocation-triangle {
-    width: min(100%, 4.23rem);
+    width: min(100%, 6.4rem);
   }
 
-  .allocation-values {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    gap: 0.1rem;
-  }
-
-  .allocation-values span {
-    font-size: 0.52rem;
+  /*
+   * These two rules used to target .allocation-values, which has not existed
+   * in ant.html for some time -- so the tracker had no phone override at all
+   * and kept its desktop size. At 0.64rem the word BROOD measures 41.5px in a
+   * 38.2px cell here, which clips it. Stepped down to fit.
+   */
+  .ant-tracker span {
+    font-size: 0.56rem;
+    letter-spacing: 0.03em;
     line-height: 1;
   }
 
+  .ant-tracker strong {
+    font-size: 0.86rem;
+  }
+
   .ant-tracker {
-    width: min(100%, 7.6rem);
+    width: 100%;
     gap: 0.22rem;
   }
 
@@ -856,11 +944,12 @@ h1 {
   }
 
   .allocation-triangle {
-    width: min(100%, 3.8rem);
+    width: min(100%, 5.6rem);
   }
 
-  .allocation-values span {
-    font-size: 0.48rem;
+  .ant-tracker span {
+    font-size: 0.52rem;
+    letter-spacing: 0.02em;
   }
 
   .simant-note {

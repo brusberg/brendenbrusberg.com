@@ -5,10 +5,22 @@
   grid-template-areas: "identity facts note";
   align-items: start;
   gap: clamp(0.9rem, 1.35vw, 1.45rem);
-  margin: 0 clamp(0.7rem, 1vw, 1rem);
-  padding: clamp(1.15rem, 2vw, 1.55rem) clamp(1.35rem, 2.2vw, 1.8rem);
-  border: 1px solid rgba(238, 220, 167, 0.16);
-  background: #11140f;
+  /*
+   * No margin, no border, no panel fill.
+   *
+   * This block used to inset itself by clamp(0.7rem, 1vw, 1rem) on each side
+   * and draw its own 1px border in a DIFFERENT gold from the one index.html
+   * gave .stage-wrap and .panel-footer. The result was three boxes whose
+   * edges disagreed -- at 1680px this one ran 30.4px to 1649.6px while the
+   * other two ran 14.4px to 1665.6px, so it sat 16px inside them on both
+   * sides. The page gutter on .app is the only edge now.
+   *
+   * Horizontal padding goes too, so the H1 starts on the same vertical line
+   * as the scene above it and the nav below it. The vertical padding stays:
+   * that is spacing between sections, not a box.
+   */
+  margin: 0;
+  padding: clamp(1.15rem, 2vw, 1.55rem) 0;
 }
 .home-identity { grid-area: identity; display: grid; grid-template-columns: minmax(0, 1fr) clamp(12rem, 20vw, 16rem); gap: clamp(0.75rem, 1.4vw, 1.2rem); align-items: center; min-width: 0; }
 .home-copy { min-width: 0; }
@@ -16,21 +28,109 @@
 .home-location { margin: 0.55rem 0 0; color: #cdbb78; font-size: 0.85rem; line-height: 1.5; }
 .home-intro { max-width: 36rem; margin: 0.55rem 0; color: rgba(247, 241, 223, 0.86); font-size: 0.95rem; line-height: 1.5; }
 .home-links { display: flex; flex-wrap: wrap; gap: 0.46rem; }
-.home-links a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.5rem 0.72rem; border: 1px solid rgba(247, 241, 223, 0.18); border-radius: 0.28rem; color: #fff8e8; background: rgba(247, 241, 223, 0.08); font-size: 0.86rem; font-weight: 760; text-decoration: none; }
+/*
+ * No boxes. Icon and label, exactly as the resume page sets the same four.
+ *
+ * These were bordered, filled, 0.28rem-rounded buttons -- the one rounded
+ * thing on a site that is square everywhere else, and the last boxes left on
+ * the page after the section borders came off. The box was also most of their
+ * size: at phone width a 2x2 grid gave each one about 180px for a word as
+ * short as "Email", so they read as slabs however the type was tuned. Taking
+ * the chrome away makes them links again and the problem goes with it.
+ *
+ * min-height keeps the 44px touch target even with no padding to build it
+ * from. The icon is 1em and fills with currentColor, so it tracks the label's
+ * size and colour through every state without a rule of its own.
+ */
+.home-links a { display: inline-flex; align-items: center; gap: 0.44rem; min-height: 2.75rem; padding: 0; border: 0; border-radius: 0; color: #fff8e8; background: none; font-size: 0.9rem; font-weight: 500; text-decoration: none; transition: color 180ms ease-out; }
+.home-links a:hover, .home-links a:focus-visible { color: #ffec98; text-decoration: underline; text-underline-offset: 0.22em; }
+.home-links a:focus-visible { outline: 1px solid #ffec98; outline-offset: 3px; }
+.home-links .ico { width: 1em; height: 1em; flex: none; fill: currentColor; }
+@media (prefers-reduced-motion: reduce) { .home-links a { transition: none; } }
 .home-links a:hover, .home-links a:focus-visible { border-color: #b9d08f; background: rgba(185, 208, 143, 0.2); }
 .home-portrait { margin: 0; }
 .home-portrait img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid rgba(205, 187, 120, 0.38); }
 .home-facts { grid-area: facts; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; margin: 0; }
-.home-facts div { border-top: 1px solid rgba(238, 220, 167, 0.16); padding-top: 0.55rem; }
+/*
+ * No caps on the three fact columns.
+ *
+ * Measured at 1920px, the three rules sat at x 747.1 / 1000.9 / 1254.7, each
+ * 239.4px wide with 14.4px gaps -- and .home-note's 388.4px rule sat on the
+ * SAME y. That is not four dividers; it is one 1158px line with three notches
+ * cut in it, and a break in a rule is its own signal: it says the things
+ * either side are unrelated, when CURRENT / FOCUS / TOOLS are one set of
+ * facts. It was also the wrong axis -- columns side by side take a vertical
+ * rule or nothing, never three horizontal caps, which read as a broken table
+ * header.
+ *
+ * Nothing replaces them: the gold uppercase dt already announces each column,
+ * and the 14.4px column gap against the 4.48px dt/dd gap is already 3.2x.
+ */
+.home-facts div { padding-top: 0; }
 .home-facts dt { margin-bottom: 0.28rem; color: #cdbb78; font-size: 0.68rem; font-weight: 790; text-transform: uppercase; }
 .home-facts dd { margin: 0; color: rgba(255, 248, 232, 0.92); font-size: clamp(0.8rem, 1.04vw, 0.96rem); line-height: 1.4; font-weight: 650; }
-.home-note { grid-area: note; margin: 0; padding-top: 0.55rem; border-top: 1px solid rgba(238, 220, 167, 0.16); color: rgba(247, 241, 223, 0.7); font-size: 0.9rem; line-height: 1.5; }
+/*
+ * The fourth notch in that same line, and the worst of them: .home-note is a
+ * bare <p> with no dt, so its rule dressed the SimAnt paragraph as a fourth
+ * CURRENT / FOCUS / TOOLS column, which it is not. It already has its own grid
+ * column and its own dimmer tone; position and colour carry it.
+ */
+.home-note { grid-area: note; margin: 0; padding-top: 0; color: rgba(247, 241, 223, 0.7); font-size: 0.9rem; line-height: 1.5; }
 .home-note a { color: #cdbb78; text-underline-offset: 0.15em; }
 @media (max-width: 1800px) {
   .app.is-ants-panel .home-profile { grid-template-columns: minmax(0, 1fr); grid-template-areas: "identity" "facts" "note"; }
 }
 @media (max-width: 700px) {
-  .app.is-ants-panel .home-profile { margin: 0 0.65rem; padding: 0.85rem; gap: 1.2rem; }
+  /*
+   * Same single edge on small screens, and the area gap goes 1.2rem -> 1.75rem
+   * because the facts list below is now internally 1.35rem: the gap BETWEEN
+   * the three stacked areas has to beat the gap WITHIN one, or the block
+   * inverts and reads as one long list instead of three groups.
+   */
+  .app.is-ants-panel .home-profile { margin: 0; padding: 0.85rem 0; gap: 1.75rem; }
+  /*
+   * One wrapping row on phones too. With no box around each link the four fit
+   * across a 375px screen comfortably, so the 2x2 grid that used to be here --
+   * and the stranded "Email" before it -- are both moot.
+   */
+  .home-links { display: flex; flex-wrap: wrap; gap: 0 1.15rem; }
+  .home-links a { font-size: 0.88rem; }
+  /*
+   * Stacked, the three facts lose the 14.4px column gutter that was separating
+   * them, so the row gap has to carry it alone: 1.35rem against the 4.48px
+   * dt/dd gap is 4.8x. This is the only place the stacked answer differs from
+   * the desktop one, and it differs toward more space, not toward a line.
+   */
+  .home-facts { grid-template-columns: minmax(0, 1fr); gap: 1.35rem; }
+  .home-facts dd { font-size: 0.95rem; }
+}
+
+/*
+ * Where the portrait stops standing beside the whole block.
+ *
+ * These rules used to fire at 700px along with everything above, and that is
+ * what made the portrait look marooned: crossing 700 flips .home-copy to
+ * display: contents and re-lays the identity block as
+ *
+ *     "title portrait" / "location location" / "intro intro" / "links links"
+ *
+ * so the portrait shares a row with the H1 ALONE and is sized to it -- 88px
+ * square -- instead of standing the full height of the text column at the
+ * 12rem-16rem its own track asks for. At a 696px window that is a 2.2x drop
+ * in size with nothing else on the row to justify it, and it reads as a stamp
+ * stuck in the corner.
+ *
+ * 700px was far too generous a threshold for a reflow that only phones need.
+ * The two-column arrangement still fits comfortably at 560: the portrait track
+ * is 12rem, the gap 12px, and "Brenden Brusberg" sets to about 290px at its
+ * 2.05rem floor, which leaves room in the 344px that remains. Below that the
+ * H1 and a 192px portrait genuinely stop sharing a line, and the stacked
+ * layout takes over.
+ *
+ * .home-links keeps its grid-area here and its flex display above, because the
+ * area only means anything while .home-copy is display: contents.
+ */
+@media (max-width: 560px) {
   .home-identity { grid-template-columns: minmax(0, 1fr) 5.5rem; grid-template-areas: "title portrait" "location location" "intro intro" "links links"; gap: 0.85rem; }
   .home-copy { display: contents; }
   .home-identity h1 { grid-area: title; font-size: clamp(1.8rem, 7.5vw, 2.6rem); }
@@ -38,8 +138,16 @@
   .home-intro { grid-area: intro; margin: 0; font-size: 1rem; }
   .home-portrait { grid-area: portrait; }
   .home-portrait img { aspect-ratio: 1; }
-  .home-links { grid-area: links; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .home-links a { font-size: 0.9rem; }
-  .home-facts { grid-template-columns: minmax(0, 1fr); }
-  .home-facts dd { font-size: 0.95rem; }
+  .home-links { grid-area: links; }
+}
+
+/*
+ * The four links measure 330.9px against 360.6px of usable width at 375px, so
+ * they sit on one line there -- but a 320px handset only offers about 305px
+ * and they would wrap. Tightening the gap and the type keeps them on one row
+ * down to the narrowest width the site supports.
+ */
+@media (max-width: 360px) {
+  .home-links { gap: 0 0.75rem; }
+  .home-links a { font-size: 0.84rem; gap: 0.36rem; }
 }
