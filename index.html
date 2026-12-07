@@ -1167,16 +1167,25 @@
         background: none;
         font: inherit;
         /*
-         * 1.05rem, up from the original 0.875rem by way of 0.95rem. These sit
-         * at the foot of the page with no box or fill of their own, so small
-         * type left them reading as fine print next to the disclaimer below
-         * rather than as the way around the site: at 0.875rem the nav was only
-         * 1.29x the legal note it sits above, and it is 1.54x here.
+         * 1.4rem, from an original 0.875rem.
          *
-         * The line box grows with the type, taking the target from 44px to
-         * about 48px -- still above the 44px floor, so the padding is unchanged.
+         * The first two goes at this -- 0.95rem, then 1.05rem -- were measured
+         * against the disclaimer underneath and both looked like no change at
+         * all, because the disclaimer is not what the eye compares them with.
+         * The page's body copy is: the intro paragraph is 15.2px, the profile
+         * links 14.4px, the SimAnt note 14.4px. At 16.8px the nav was 1.11x
+         * the intro, which is not a tier, it is a rounding error, so it read
+         * as one more line of text that happened to sit at the bottom.
+         *
+         * 22.4px is 1.47x the intro and still less than half the 50.6px H1,
+         * so it reads as its own level: the biggest thing on the page that is
+         * not the name.
+         *
+         * The target grows to about 56px, well clear of the 44px floor, and
+         * the padding is unchanged. The cost is width -- see the wrap note on
+         * .panel-map.
          */
-        font-size: 1.05rem;
+        font-size: 1.4rem;
         font-weight: 400;
         line-height: 1.43;
         letter-spacing: 0;
