@@ -9838,6 +9838,12 @@
         let vines = [], buds = [], parked = [];
         let stepNo = 0;
         let settled = true, acc = 0, dirty = false;
+        /*
+         * When the garden stopped growing, so each vine's crown flower has
+         * something to open against. 0 means "not settled, or settled before
+         * the clock was meaningful", and the crown stays at its normal size.
+         */
+        let settledAt = 0;
         let boxW = 0, boxH = 0, lastDpr = 0, lastQW = 0, lastQH = 0;
         let stemLen = 10, step = 5, lifeCap = 150, growthMs = 90;
         let occ = null, GX = 0, GY = 0, CELL = 15, DEP = 3;
@@ -9905,6 +9911,7 @@
           // on the first tick that can measure the column.
           seed = hash(`flora:${id}`) || 1;
           rnd = null; sown = false; settled = true; acc = 0; dirty = true;
+          settledAt = 0;
           vines = []; buds = []; parked = []; stepNo = 0;
           lastQW = 0; lastQH = 0;
         }
@@ -10107,6 +10114,9 @@
               // Going out instead of up recovers that, and it is what a plant
               // with no room above it actually does.
               forkBoost: 0,
+              // 0 until this vine has no bud left anywhere, live or parked;
+              // then the clock reading its crown flower opens against.
+              endedAt: 0,
               segs: [], leaves: [], flowers: []
             });
             const v = vines[vines.length - 1];
@@ -10315,8 +10325,41 @@
           }
           buds = [];
           for (const group of survivors) if (group) buds.push(...group);
+
+          /*
+           * Mark the vines that have finished, one at a time.
+           *
+           * A vine is done when it has no bud still CLIMBING. Parked buds do
+           * not count: a bud parks after it has topped out and placed its
+           * flower, and it only ever wakes if the column grows taller, which
+           * for most visits never happens. Counting them as alive was the
+           * difference between every vine crowning and none of them doing so,
+           * because `settled` is reached with parked buds still held.
+           *
+           * Per vine rather than per garden because the garden as a whole
+           * takes well over a minute to come to rest, and a crown that only
+           * appeared then would hardly ever be seen; vines finish a long way
+           * apart, and each should crown as it stops.
+           *
+           * A vine with no flowers yet has not started, so it is not finished.
+           * unpark() pushes a woken bud back into buds, so the next step finds
+           * the vine active again and the crown closes.
+           */
+          const activeVine = new Set();
+          for (const b of buds) activeVine.add(b.v);
+          for (let i = 0; i < vines.length; i += 1) {
+            const v = vines[i];
+            if (activeVine.has(i)) v.endedAt = 0;
+            else if (!v.endedAt && v.flowers.length) v.endedAt = clockMs;
+          }
+
           stepNo += 1;
-          if (!buds.length) settled = true;
+          if (!buds.length) {
+            // Stamp the moment, not just the fact: the crown flowers ease open
+            // from here, and unpark() can take it back.
+            if (!settled) settledAt = clockMs;
+            settled = true;
+          }
           dirty = true;
         }
 
@@ -10341,7 +10384,9 @@
             parked.splice(i, 1);
             woke += 1;
           }
-          if (woke) { settled = false; dirty = true; }
+          // A revived bud means the vine has not ended after all, so the crown
+          // closes back to an ordinary flower until it stops again.
+          if (woke) { settled = false; settledAt = 0; dirty = true; }
         }
 
         // ---- painting --------------------------------------------------------
@@ -10471,9 +10516,34 @@
               if (t > 0.6) g.fillRect(lx, ly - PX, PX * (span - 1) * l.dir, PX);
               g.globalAlpha = BASE_ALPHA;
             }
+            /*
+             * The vine's crown: its highest flower, opened wider once the vine
+             * has finished.
+             *
+             * Picked by position rather than by being placed last. Every flower
+             * here already marks the end of a BRANCH -- a bud blooms when it
+             * tops out, and again when it boxes itself in -- so "the one where
+             * the VINE ends" has to be singled out somehow, and the top of the
+             * climb is what a viewer reads as the end. Last-placed would often
+             * be a stubby side branch finishing after the trunk had already
+             * stopped, and a big flower halfway down a stem looks like a bug.
+             *
+             * It only opens once THIS vine has stopped, so the extra ring does
+             * not hop from flower to flower while the vine is still climbing
+             * past them -- and a vine that turns out to have more climbing in
+             * it closes its crown again on the way, because reviving a parked
+             * bud clears endedAt.
+             */
+            let crown = null;
+            for (const f of v.flowers) if (!crown || f.y < crown.y) crown = f;
+            const crownT = v.endedAt
+              ? Math.min(1, (clockMs - v.endedAt) / BLOOM_MS)
+              : 0;
+
             for (const f of v.flowers) {
               const t = bloom(f.at);
               if (t <= 0) continue;
+              const isCrown = f === crown && crownT > 0;
               const fx = snap(ox + f.x), fy = snap(f.y);
               g.globalAlpha = BASE_ALPHA * (0.35 + 0.65 * t);
               // A bud, then petals pushed out to their full radius. Two
@@ -10487,9 +10557,28 @@
                   const a = (i / petals) * Math.PI * 2;
                   g.fillRect(snap(fx + Math.cos(a) * radius), snap(fy + Math.sin(a) * radius), PX, PX);
                 }
+                // A second ring for the crown, rotated half a petal so it reads
+                // as another layer of petals rather than a thicker single ring.
+                // It lands on the next cell out once snapped: the inner ring
+                // sits 2 cells from the heart, this one 3.
+                if (isCrown) {
+                  const outer = PX * (1.7 + 1.5 * crownT);
+                  for (let i = 0; i < f.petals; i += 1) {
+                    const a = ((i + 0.5) / f.petals) * Math.PI * 2;
+                    g.fillRect(snap(fx + Math.cos(a) * outer), snap(fy + Math.sin(a) * outer), PX, PX);
+                  }
+                }
               }
               g.fillStyle = '#fff8e8';
               g.fillRect(fx, fy, PX, PX);
+              // A wider heart to carry the wider bloom: a plus, one cell in
+              // each direction, inside the inner ring.
+              if (isCrown && crownT > 0.6) {
+                g.fillRect(fx - PX, fy, PX, PX);
+                g.fillRect(fx + PX, fy, PX, PX);
+                g.fillRect(fx, fy - PX, PX, PX);
+                g.fillRect(fx, fy + PX, PX, PX);
+              }
               g.globalAlpha = BASE_ALPHA;
             }
           }
@@ -10529,7 +10618,17 @@
           // A bud placed on the last growth step is still opening after the
           // garden has settled, so settling alone is not a reason to stop
           // painting.
-          if (settled) { if (dirty || clockMs - lastPlacedAt < BLOOM_MS) paint(); return; }
+          // settledAt is in here as well as lastPlacedAt because the crown
+          // flowers start opening when the garden settles, which is a step or
+          // more after the last flower was placed -- without it the crowns
+          // would freeze part-open.
+          if (settled) {
+            const animating = dirty
+              || clockMs - lastPlacedAt < BLOOM_MS
+              || (settledAt && clockMs - settledAt < BLOOM_MS);
+            if (animating) paint();
+            return;
+          }
 
           if (prefersReducedMotion && prefersReducedMotion.matches) {
             let guard = 0;
@@ -10553,8 +10652,13 @@
           gardens: [...gardens.keys()].concat(currentPanel && !gardens.has(currentPanel) ? [currentPanel] : []),
           parked: parked.length,
           seed, sown, settled, boxW, boxH, CELL, GX, GY, stemLen, lifeCap,
+          // This is a PROJECTION, not the live vine: a field missing here is
+          // invisible to the harness even though the model is keeping it.
+          // endedAt is in the list for that reason -- it is what decides which
+          // flower opens as the vine's crown.
           vines: vines.map((v) => ({
             ax01: v.ax01, ax0: v.ax0, topFrac: v.topFrac, rate: v.rate,
+            endedAt: v.endedAt,
             segs: v.segs, leaves: v.leaves, flowers: v.flowers
           })),
           liveBuds: buds.length,
