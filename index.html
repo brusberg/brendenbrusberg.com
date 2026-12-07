@@ -1166,7 +1166,14 @@
         color: inherit;
         background: none;
         font: inherit;
-        font-size: 0.875rem;
+        /*
+         * 0.95rem, up from 0.875rem. These sit at the foot of the page with no
+         * box or fill of their own, so at 14px they read as fine print next to
+         * the disclaimer below them rather than as the way around the site.
+         * The line box grows with it, which takes the target from 44px to
+         * about 46px -- still above the 44px floor, so the padding is unchanged.
+         */
+        font-size: 0.95rem;
         font-weight: 400;
         line-height: 1.43;
         letter-spacing: 0;
