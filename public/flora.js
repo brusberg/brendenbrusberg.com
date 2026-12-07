@@ -921,14 +921,26 @@
                       const a = (i / petals) * Math.PI * 2;
                       g.fillRect(snap(fx + Math.cos(a) * radius), snap(fy + Math.sin(a) * radius), PX, PX);
                     }
-                    // A second ring for the crown, rotated half a petal so it reads
-                    // as another layer of petals rather than a thicker single ring.
-                    // It lands on the next cell out once snapped: the inner ring
-                    // sits 2 cells from the heart, this one 3.
+                    /*
+                     * Two more rings for the crown, so it reads as a bloom rather
+                     * than a slightly bigger dot. Each is rotated off the one
+                     * inside it so the layers interleave instead of lining up into
+                     * spokes, and the outer ring carries extra petals because the
+                     * same count spread over a wider circle reads as a sparse halo.
+                     *
+                     * Snapped to the 3px grid these land on distinct cells: heart
+                     * at 1, the shared inner ring at 2, then 3 and 5.
+                     */
                     if (isCrown) {
-                      const outer = PX * (1.7 + 1.5 * crownT);
+                      const mid = PX * (1.7 + 1.6 * crownT);
                       for (let i = 0; i < f.petals; i += 1) {
                         const a = ((i + 0.5) / f.petals) * Math.PI * 2;
+                        g.fillRect(snap(fx + Math.cos(a) * mid), snap(fy + Math.sin(a) * mid), PX, PX);
+                      }
+                      const outer = PX * (1.7 + 3.4 * crownT);
+                      const outerPetals = f.petals + 3;
+                      for (let i = 0; i < outerPetals; i += 1) {
+                        const a = ((i + 0.25) / outerPetals) * Math.PI * 2;
                         g.fillRect(snap(fx + Math.cos(a) * outer), snap(fy + Math.sin(a) * outer), PX, PX);
                       }
                     }
