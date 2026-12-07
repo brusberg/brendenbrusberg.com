@@ -17,17 +17,55 @@ interface AntPatchOptions {
   reducedMotion: boolean;
 }
 
-const THROTTLED_MAX_DELTA = 1;
-const RESUME_MAX_DELTA = 30;
-// Returning to a tab the browser had throttled produces a large rawDelta, and
-// RESUME_MAX_DELTA then allows up to 30 simulated seconds of arrears. Running
-// those as 1,800 fixed steps inside a single frame blocks the main thread:
-// measured at 966ms with a 10-ant colony, 236x a normal frame, and it grows
-// with the colony. Catch-up is now spread across frames instead -- 12 steps a
-// frame is ~6x speed at 30fps, so 30s of arrears clears in about 5 seconds
-// while the page stays responsive throughout.
+/*
+ * The colony stops when the tab does, and the time away is thrown away.
+ *
+ * It used to do the opposite. A setInterval kept stepping the model at 8Hz
+ * while document.hidden, so a colony went on growing the whole time you were
+ * on another tab; and on return, rawDelta was allowed up to 30 seconds of
+ * arrears, drained 12 fixed steps a frame. The two compounded: you came back
+ * to a bigger colony AND half a minute of catch-up to run against it, each
+ * frame doing 12x the normal model work. That is the stall -- and on a colony
+ * left alone long enough, the crash.
+ *
+ * Spreading the catch-up over frames was the previous attempt at this, and it
+ * is still an honest fix for the frame-blocking part. It cannot help with the
+ * growth, which is the half that scales.
+ *
+ * So: no background timer, and no arrears. rAF already stops on its own when
+ * the tab is hidden; all that is left is to not count the gap, which
+ * handleVisibilityChange does by restamping lastTime on the way back in. The
+ * ordinary MAX_DELTA clamp (80ms) then bounds any single frame, so the most
+ * one frame can ever queue is about five steps and MAX_CATCHUP_STEPS is only
+ * a guard against a hitch, not a catch-up engine.
+ */
 const MAX_CATCHUP_STEPS = 12;
-const BACKGROUND_FRAME_MS = 125;
+
+/* ant-pacing:begin
+ * How much simulated time one frame may add, and how many fixed steps that
+ * buys. Pure, and marked so tests/ant-frame-pacing.test.mjs can run the real
+ * thing rather than a transcription of it -- the same trick the business-days
+ * and flora harnesses use.
+ *
+ * The whole crash lives or dies on these four lines, so they are worth being
+ * able to assert on directly: whatever the gap, delta is capped at MAX_DELTA,
+ * so a single frame can never queue more than about five steps.
+ */
+export function planFrame(
+  lastTime: number,
+  now: number,
+  accumulator: number,
+): { delta: number; accumulator: number; steps: number } {
+  const delta = Math.min(Math.max(0, (now - lastTime) / 1000), MAX_DELTA);
+  let pending = accumulator + delta;
+  let steps = 0;
+  while (pending >= FRAME_STEP && steps < MAX_CATCHUP_STEPS) {
+    pending -= FRAME_STEP;
+    steps += 1;
+  }
+  return { delta, accumulator: pending, steps };
+}
+/* ant-pacing:end */
 // Draw at ~30Hz rather than the display's native rate. The model keeps its own
 // fixed 1/60s timestep (see FRAME_STEP), so this only skips redundant redraws;
 // on a 120Hz panel it cuts GPU work roughly in half with no change to the
@@ -78,7 +116,6 @@ export class AntPatchSimulation {
   private readonly noise = new Uint8Array(FIELD_SIZE);
 
   private frameId = 0;
-  private backgroundTimerId = 0;
   private lastTime = 0;
   private accumulator = 0;
   private snapshotPublishTimer = 0;
@@ -141,6 +178,7 @@ export class AntPatchSimulation {
     this.resizeObserver.observe(canvas);
     window.addEventListener('resize', this.handleViewportResize);
     window.visualViewport?.addEventListener('resize', this.handleViewportResize);
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
     this.addCameraInputListeners();
     this.resize();
     this.publishSnapshot();
@@ -152,21 +190,12 @@ export class AntPatchSimulation {
       this.lastTime = performance.now();
       this.frameId = window.requestAnimationFrame(this.tick);
     }
-
-    if (this.backgroundTimerId === 0) {
-      this.backgroundTimerId = window.setInterval(this.backgroundTick, BACKGROUND_FRAME_MS);
-    }
   }
 
   stop(): void {
     if (this.frameId !== 0) {
       window.cancelAnimationFrame(this.frameId);
       this.frameId = 0;
-    }
-
-    if (this.backgroundTimerId !== 0) {
-      window.clearInterval(this.backgroundTimerId);
-      this.backgroundTimerId = 0;
     }
   }
 
@@ -175,6 +204,7 @@ export class AntPatchSimulation {
     this.resizeObserver.disconnect();
     window.removeEventListener('resize', this.handleViewportResize);
     window.visualViewport?.removeEventListener('resize', this.handleViewportResize);
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     this.removeCameraInputListeners();
     this.canvas.removeEventListener('webglcontextlost', this.handleContextLost);
     this.canvas.removeEventListener('webglcontextrestored', this.handleContextRestored);
@@ -260,33 +290,38 @@ export class AntPatchSimulation {
     this.frameId = window.requestAnimationFrame(this.tick);
   };
 
-  private readonly backgroundTick = (): void => {
-    if (!document.hidden) {
+  /*
+   * Coming back from another tab: start the clock again from now.
+   *
+   * rAF has been parked the whole time the tab was hidden, so the next frame
+   * would otherwise see the entire absence as one delta. Restamping lastTime
+   * here is what makes the gap cost nothing, and clearing the accumulator
+   * drops the fraction of a step that was in flight when we left.
+   *
+   * visibilitychange fires before rAF resumes, so this always lands first.
+   * If a browser ever got that order wrong the MAX_DELTA clamp in
+   * advanceFrame would still cap the damage at 80ms.
+   */
+  private readonly handleVisibilityChange = (): void => {
+    if (document.hidden) {
       return;
     }
 
-    this.advanceFrame(performance.now());
+    this.lastTime = performance.now();
+    this.accumulator = 0;
   };
 
   private advanceFrame(time: number): void {
-    const rawDelta = Math.max(0, (time - this.lastTime) / 1000);
-    const maxDelta = rawDelta > THROTTLED_MAX_DELTA ? RESUME_MAX_DELTA : document.hidden ? THROTTLED_MAX_DELTA : MAX_DELTA;
-    const delta = Math.min(rawDelta, maxDelta);
+    const plan = planFrame(this.lastTime, time, this.accumulator);
     this.lastTime = time;
 
     if (this.reducedMotion) {
       this.update(FRAME_STEP * 0.2);
     } else {
-      // Bound the arrears as well as the per-frame work, so a very long
-      // absence cannot queue more than RESUME_MAX_DELTA of simulated time.
-      this.accumulator = Math.min(this.accumulator + delta, RESUME_MAX_DELTA);
-
-      let steps = 0;
-      while (this.accumulator >= FRAME_STEP && steps < MAX_CATCHUP_STEPS) {
+      for (let step = 0; step < plan.steps; step += 1) {
         this.update(FRAME_STEP);
-        this.accumulator -= FRAME_STEP;
-        steps += 1;
       }
+      this.accumulator = plan.accumulator;
     }
 
     this.draw();
