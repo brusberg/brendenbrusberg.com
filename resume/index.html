@@ -80,9 +80,9 @@
     :root { font-family: Geist, 'Geist Fallback', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #f7f1df; background: #08100b; line-height: 1.65; }
     * { box-sizing: border-box; }
     body { margin: 0; }
-    a { color: #e1c978; text-underline-offset: 0.2em; }
-    a:hover { color: #fff8e8; }
-    a:focus-visible { outline: 2px solid #e1c978; outline-offset: 4px; }
+    a { color: #d6bd68; text-underline-offset: 0.2em; }
+    a:hover { color: #ffec98; }
+    a:focus-visible { outline: 1px solid #ffec98; outline-offset: 3px; }
     .page { max-width: 66rem; margin: auto; padding: clamp(1.1rem, 5vw, 3.5rem); }
     .top-nav, .contact { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; align-items: center; }
     .top-nav { justify-content: space-between; margin-bottom: 2.5rem; }
@@ -93,37 +93,32 @@
        on the page search sends people to. aria-hidden because the link text
        already says what each one is. */
     .ico { width: 1em; height: 1em; flex: none; fill: currentColor; }
-    .download { padding: 0.5rem 1rem; border: 1px solid #655c38; border-radius: 0.25rem; text-decoration: none; }
-    /* Search sends more people to this page than to the homepage, so this link
-       is the way most visitors reach the rest of the site. It was plain text at
-       body size next to a Download button with full button chrome, which had
-       the emphasis exactly backwards. */
-    .back {
-      padding: 0.55rem 1.1rem;
-      border: 1px solid #e1c978;
-      border-radius: 0.25rem;
-      font-size: 1.08rem;
-      font-weight: 600;
-      text-decoration: none;
-      background: rgba(225, 201, 120, 0.08);
-      transition: background 160ms ease, color 160ms ease;
-    }
-    .back:hover { background: #e1c978; color: #08100b; }
-    h1 { font-size: clamp(2.2rem, 7vw, 3.7rem); line-height: 1.08; letter-spacing: -0.03em; margin: 0 0 0.8rem; }
+    /* No boxes, the same as the main page's links: that page is square and
+       unboxed everywhere, and these two were the only rounded, tinted buttons
+       on the site. Search sends more people here than to the homepage, so the
+       way back is the heavier of the two; weight carries that, not chrome. */
+    .top-nav a { text-decoration: none; }
+    .top-nav a:hover { text-decoration: underline; }
+    .back { font-size: 1.08rem; font-weight: 600; }
+    /* The contact row is the main page's link row: cream, icon and label,
+       gold only on hover. */
+    .contact a { color: #fff8e8; font-weight: 500; text-decoration: none; }
+    .contact a:hover { color: #ffec98; text-decoration: underline; }
+    h1 { font-size: clamp(2.2rem, 7vw, 3.7rem); line-height: 1.08; color: #fff8e8; margin: 0 0 0.8rem; }
     .role { font-size: 1.2rem; margin: 0 0 0.35rem; }
-    .location, .dates { color: #cec8b9; }
+    .location, .dates { color: rgba(247, 241, 223, 0.76); }
     .location { margin: 0; }
     section { margin-top: 2.5rem; }
-    h2 { font-size: 1.3rem; font-weight: 600; color: #e1c978; border-bottom: 1px solid #3b3e2c; padding-bottom: 0.6rem; margin: 0 0 1.1rem; }
+    h2 { font-size: 1.3rem; font-weight: 600; color: #d6bd68; border-bottom: 1px solid rgba(255, 248, 232, 0.22); padding-bottom: 0.6rem; margin: 0 0 1.1rem; }
     article + article { margin-top: 2rem; }
     .entry-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; align-items: baseline; }
-    h3 { font-size: 1.05rem; margin: 0; }
+    h3 { font-size: 1.05rem; color: #fff8e8; margin: 0; }
     .dates { margin: 0; font-size: 0.95rem; }
     p { margin: 0.5rem 0; }
     ul { margin: 0.7rem 0 0; padding-left: 1.3rem; }
     li { margin: 0.5rem 0; padding-left: 0.1rem; }
-    li::marker { color: #e1c978; }
-    footer { margin-top: 3rem; font-size: 0.85rem; color: #cec8b9; }
+    li::marker { color: #d6bd68; }
+    footer { margin-top: 3rem; font-size: 0.85rem; color: rgba(247, 241, 223, 0.76); }
     /* The vine lives in the page's own left and right margins. .page is capped
        at 66rem and centred, so above ~1200px there is real empty gutter either
        side -- a tall narrow strip, which is the shape the vine was built for.
@@ -157,12 +152,12 @@
   <div class="vine-margin right" aria-hidden="true"><canvas id="vine-right"></canvas></div>
   <main class="page">
     <nav class="top-nav" aria-label="Resume navigation">
-      <a class="back" href="/">← Back to my website</a>
+      <a class="back" href="/">Back to my website</a>
       <a class="download" href="/assets/brenden-brusberg-resume.pdf?v=20261127" download>Download PDF</a>
     </nav>
     <header>
       <h1>Brenden Brusberg</h1>
-      <p class="role">Data Science Specialist · McKinsey &amp; Company</p>
+      <p class="role">Data Science Specialist, McKinsey &amp; Company</p>
       <nav class="contact" aria-label="Contact and profiles">
         <a href="mailto:brenbrus@gmail.com"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h17A1.5 1.5 0 0 1 22 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5zM4.3 6l7.7 5.9L19.7 6zM20 7.9l-7.4 5.7a1 1 0 0 1-1.2 0L4 7.9V18h16z"/></svg>Email</a>
         <a href="https://www.linkedin.com/in/brendends/"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.03-1.85-3.03-1.85 0-2.13 1.44-2.13 2.94v5.66H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46zM5.34 7.43a2.07 2.07 0 1 1 0-4.13 2.07 2.07 0 0 1 0 4.13m1.78 13.02H3.56V9h3.56zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0"/></svg>LinkedIn</a>
@@ -171,13 +166,13 @@
     </header>
     <section aria-labelledby="summary">
       <h2 id="summary">Summary</h2>
-      <p class="location">Data scientist based in Jersey City, NJ · Working in New York City</p>
+      <p class="location">Data scientist based in Jersey City, NJ, working in New York City</p>
       <p>I work on agentic products for specialized domains. I primarily focus on trying to model expert behavior as a system that can be better supported at scale. This involves research into how colleagues can be supported, and how that can be achieved by agents. This has evolved out of my work in People Analytics, and now spans data science, engineering, security, and business domains, coordinating between the experts who know the process and the tech teams who build the strategy out.</p>
     </section>
     <section aria-labelledby="experience">
       <h2 id="experience">Work Experience</h2>
       <article>
-        <div class="entry-heading"><h3>Data Science Specialist, McKinsey &amp; Company</h3><p class="dates">Jan 2024 – Current</p></div>
+        <div class="entry-heading"><h3>Data Science Specialist, McKinsey &amp; Company</h3><p class="dates">Jan 2024 to Current</p></div>
         <p class="location">New York City, NY</p>
         <ul>
           <li>Designing the orchestration and customized tooling for long horizon agentic work.</li>
@@ -188,7 +183,7 @@
         </ul>
       </article>
       <article>
-        <div class="entry-heading"><h3>Senior Data Scientist, McKinsey &amp; Company</h3><p class="dates">Dec 2021 – Dec 2023</p></div>
+        <div class="entry-heading"><h3>Senior Data Scientist, McKinsey &amp; Company</h3><p class="dates">Dec 2021 to Dec 2023</p></div>
         <p class="location">New York City, NY</p>
         <ul>
           <li>Designed topic modeling methods for millions of complex text documents over various data sources annually, including a weekly pulse to capture emerging topics and issues across the Firm.</li>
@@ -197,7 +192,7 @@
         </ul>
       </article>
       <article>
-        <div class="entry-heading"><h3>Data Scientist, McKinsey &amp; Company</h3><p class="dates">May 2019 – Dec 2021</p></div>
+        <div class="entry-heading"><h3>Data Scientist, McKinsey &amp; Company</h3><p class="dates">May 2019 to Dec 2021</p></div>
         <p class="location">New York City, NY</p>
         <ul>
           <li>Developed production-grade ML analytic pipelines in Kedro that outperformed vendor model, saving the Firm over a million dollars annually.</li>
@@ -214,15 +209,15 @@
       </article>
     </section>
     <section aria-labelledby="education">
-      <h2 id="education">Education — Stevens Institute of Technology</h2>
+      <h2 id="education">Education, Stevens Institute of Technology</h2>
       <article>
         <div class="entry-heading"><h3>Master of Science, Machine Learning</h3><p class="dates">Dec 2021</p></div>
-        <p class="location">Hoboken, NJ &middot; GPA 3.97</p>
+        <p class="location">Hoboken, NJ. GPA 3.97</p>
         <p>Focused on advanced methods for machine learning, statistics, and analytics.</p>
       </article>
       <article>
         <div class="entry-heading"><h3>Bachelor of Science, Computer Science</h3><p class="dates">May 2021</p></div>
-        <p class="location">Hoboken, NJ &middot; GPA 3.82 &middot; Mathematics Minor &middot; Literature Minor</p>
+        <p class="location">Hoboken, NJ. GPA 3.82, Mathematics Minor, Literature Minor</p>
         <p>Honors: Dean&rsquo;s List, Presidential Scholarship, and the Accelerated Masters Program.</p>
         <p>Course assistant for CS 677 Parallel Programming with Many-Core Processors (CUDA) and CS 392 Systems Programming (C).</p>
       </article>
@@ -234,9 +229,9 @@
     </section>
     <section aria-labelledby="achievements">
       <h2 id="achievements">Achievements &amp; Volunteering</h2>
-      <p>Eagle Scout · Order of the Arrow · Upsilon Pi Epsilon · President, Stevens Rock Climbing Team (2019–2021)</p>
-      <p>The Emotion Archive, McKinsey &amp; Company, 2020 · third place in the <a href="https://www.printmag.com/advertising/the-best-graphic-design-of-the-year-announcing-the-winners-of-the-print-awards/">Print Awards</a></p>
-      <p>Math tutor with Common Denominator, teaching math to NYC public school students (Oct 2024 – Jun 2025)</p>
+      <p>Eagle Scout, Order of the Arrow, Upsilon Pi Epsilon, and President of the Stevens Rock Climbing Team (2019 to 2021)</p>
+      <p>The Emotion Archive, McKinsey &amp; Company, 2020, third place in the <a href="https://www.printmag.com/advertising/the-best-graphic-design-of-the-year-announcing-the-winners-of-the-print-awards/">Print Awards</a></p>
+      <p>Math tutor with Common Denominator, teaching math to NYC public school students (Oct 2024 to Jun 2025)</p>
     </section>
   </main>
   <!-- External and conditional on purpose. This page is the one search sends
